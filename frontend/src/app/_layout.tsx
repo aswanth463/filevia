@@ -16,6 +16,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack
         screenOptions={{
+          animation: 'slide_from_right',
           headerBackTitle: 'Back',
           headerStyle: { backgroundColor: GovColors.navy900 },
           headerTintColor: GovColors.white,

@@ -7,6 +7,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
+        animation: 'shift',
         tabBarActiveTintColor: GovColors.navy900,
         tabBarInactiveTintColor: GovColors.textMuted,
         tabBarStyle: {
@@ -32,30 +33,42 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Services',
-          headerTitle: 'CivicOne · Gov Services',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="shield-checkmark" size={size} color={String(color)} />
+          title: 'Home',
+          headerTitle: 'Filevia · Home',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={size}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="explore"
+        options={{
+          title: 'Explore',
+          headerTitle: 'Explore Services',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons
+              name={focused ? 'compass' : 'compass-outline'}
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
       <Tabs.Screen
         name="starred"
         options={{
-          title: 'Documents',
-          headerTitle: 'Citizen Document Vault',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="folder-open" size={size} color={String(color)} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="activity"
-        options={{
-          title: 'Status',
-          headerTitle: 'Applications & Storage',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="clipboard" size={size} color={String(color)} />
+          title: 'Saved',
+          headerTitle: 'Saved Documents',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons
+              name={focused ? 'bookmark' : 'bookmark-outline'}
+              size={size}
+              color={String(color)}
+            />
           ),
         }}
       />
@@ -63,10 +76,21 @@ export default function TabsLayout() {
         name="settings"
         options={{
           title: 'Profile',
-          headerTitle: 'Citizen Profile & Portal',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-circle" size={size} color={String(color)} />
+          headerTitle: 'Citizen Profile',
+          tabBarIcon: ({ focused, color, size }) => (
+            <Ionicons
+              name={focused ? 'person' : 'person-outline'}
+              size={size}
+              color={String(color)}
+            />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="activity"
+        options={{
+          href: null,
+          headerTitle: 'Applications & Storage',
         }}
       />
     </Tabs>

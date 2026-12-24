@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { checkHealth, getApiBaseUrl, setApiBaseUrl } from '@/api/client';
 import { GovColors, GovRadius } from '@/constants/govTheme';
 import { useResponsive } from '@/hooks/useResponsive';
 
 export default function ProfileSettingsScreen() {
+  const router = useRouter();
   const { horizontalPadding } = useResponsive();
   const [url, setUrl] = useState(getApiBaseUrl());
   const [status, setStatus] = useState<string | null>(null);
@@ -41,6 +43,32 @@ export default function ProfileSettingsScreen() {
             <Ionicons name="checkmark-circle" size={14} color={GovColors.success} />
             <Text style={styles.verifiedText}>Verified</Text>
           </View>
+        </View>
+
+        {/* Quick Navigation Links */}
+        <View style={styles.card}>
+          <Text style={styles.title}>Quick Shortcuts</Text>
+          <Pressable
+            onPress={() => router.push('/(tabs)/starred')}
+            style={styles.navRow}>
+            <Ionicons name="bookmark-outline" size={18} color={GovColors.navy900} />
+            <Text style={styles.navText}>Saved Documents & Vault</Text>
+            <Ionicons name="chevron-forward" size={18} color={GovColors.textMuted} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/(tabs)/activity')}
+            style={styles.navRow}>
+            <Ionicons name="clipboard-outline" size={18} color={GovColors.navy900} />
+            <Text style={styles.navText}>Applications & Storage Status</Text>
+            <Ionicons name="chevron-forward" size={18} color={GovColors.textMuted} />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/onboarding')}
+            style={styles.navRow}>
+            <Ionicons name="sparkles-outline" size={18} color={GovColors.navy900} />
+            <Text style={styles.navText}>Replay App Tour</Text>
+            <Ionicons name="chevron-forward" size={18} color={GovColors.textMuted} />
+          </Pressable>
         </View>
 
         {/* Backend Portal Config */}
@@ -199,5 +227,19 @@ const styles = StyleSheet.create({
   },
   statusTextErr: {
     color: GovColors.danger,
+  },
+  navRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    borderTopWidth: 1,
+    borderTopColor: GovColors.navy50,
+  },
+  navText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: GovColors.textPrimary,
   },
 });
