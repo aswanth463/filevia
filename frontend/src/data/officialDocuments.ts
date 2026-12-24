@@ -1,5 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 
+export interface VerifiedLink {
+  label: string;
+  url: string;
+  badge: string;
+}
+
 export interface OfficialDocumentGuide {
   slug: string;
   name: string;
@@ -9,6 +15,11 @@ export interface OfficialDocumentGuide {
   referenceCode: string;
   officialUrl: string;
   description: string;
+  purpose: string;
+  commonUses: string[];
+  namingExamples: string[];
+  namingGuidance: string[];
+  verifiedLinks: VerifiedLink[];
   processingTime: string;
   fee: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -27,6 +38,27 @@ export const OFFICIAL_DOCUMENTS: OfficialDocumentGuide[] = [
     officialUrl: 'https://myaadhaar.uidai.gov.in',
     description:
       '12-digit unique biometric and demographic identity number issued to residents of India for identity verification and direct benefit transfers.',
+    purpose:
+      'Serves as the primary proof of identity and residence across public welfare schemes, banking, telecom, and digital authentication.',
+    commonUses: [
+      'Bank account opening & instant e-KYC verification',
+      'Linking with PAN for Income Tax e-filing',
+      'Mobile SIM activation and DigiLocker access',
+      'Receiving Direct Benefit Transfer (DBT) government subsidies',
+    ],
+    namingExamples: [
+      'GOV_AADHAAR_Citizen_Name_2026.pdf',
+      '2026-12-24_masked-e-aadhaar_citizen.pdf',
+    ],
+    namingGuidance: [
+      'Label masked copies clearly with "masked" when sharing for non-banking KYC.',
+      'Use underscores or hyphens instead of spaces so government portals accept the upload.',
+      'Keep PDFs unlocked or note the 8-character e-Aadhaar password separately—never in the filename.',
+    ],
+    verifiedLinks: [
+      { label: 'myAadhaar Self-Service Portal', url: 'https://myaadhaar.uidai.gov.in', badge: 'Official UIDAI' },
+      { label: 'UIDAI Main Portal', url: 'https://uidai.gov.in', badge: 'Verified .gov.in' },
+    ],
     processingTime: '7–15 Days',
     fee: 'Free (Updates ₹50)',
     icon: 'finger-print-outline',
@@ -51,6 +83,27 @@ export const OFFICIAL_DOCUMENTS: OfficialDocumentGuide[] = [
     officialUrl: 'https://www.incometax.gov.in',
     description:
       '10-character alphanumeric Permanent Account Number mandatory for income tax filing, banking, investments, and high-value financial transactions.',
+    purpose:
+      'Links all financial, tax, and investment records of an individual or entity to the Income Tax Department.',
+    commonUses: [
+      'Filing annual Income Tax Returns (ITR)',
+      'Opening demat, mutual fund, and high-value bank accounts',
+      'Property purchases, vehicle transactions, and TDS deductions',
+      'Business registration and GST compliance',
+    ],
+    namingExamples: [
+      'GOV_PAN_Citizen_Name_2026.pdf',
+      '2026-12-24_instant-e-pan_citizen.pdf',
+    ],
+    namingGuidance: [
+      'Avoid putting your 10-digit PAN number directly in shared filenames.',
+      'Use ".pdf" for digitally signed e-PAN downloads from the Income Tax portal.',
+      'Include the year of issue or reprint for easier tax-folder sorting.',
+    ],
+    verifiedLinks: [
+      { label: 'Income Tax e-Filing Portal', url: 'https://www.incometax.gov.in', badge: 'Official Tax' },
+      { label: 'Protean (NSDL) PAN Services', url: 'https://www.onlineservices.nsdl.com', badge: 'Authorized' },
+    ],
     processingTime: 'Instant e-PAN / 10 Days Physical',
     fee: '₹107 (e-PAN Free)',
     icon: 'card-outline',
@@ -75,6 +128,26 @@ export const OFFICIAL_DOCUMENTS: OfficialDocumentGuide[] = [
     officialUrl: 'https://voters.eci.gov.in',
     description:
       'Electors Photo Identity Card issued to eligible citizens aged 18+ for participating in national, state, and local elections.',
+    purpose:
+      'Establishes electoral eligibility in a parliamentary/assembly constituency and acts as a recognized government photo ID.',
+    commonUses: [
+      'Casting votes in Lok Sabha, Vidhan Sabha, and local elections',
+      'Secondary proof of identity and address for passport/banking',
+      'Verifying polling booth and electoral roll inclusion',
+    ],
+    namingExamples: [
+      'GOV_VOTER_ID_Citizen_Name_2026.pdf',
+      '2026-12-24_e-epic-card_citizen.pdf',
+    ],
+    namingGuidance: [
+      'Include "e-EPIC" for digital downloads from the Election Commission portal.',
+      'If scanning a physical card, combine front and back into one PDF.',
+      'Keep filenames lowercase or underscored with no brackets.',
+    ],
+    verifiedLinks: [
+      { label: 'Voters’ Service Portal (ECI)', url: 'https://voters.eci.gov.in', badge: 'Official ECI' },
+      { label: 'Election Commission of India', url: 'https://eci.gov.in', badge: 'Verified .gov.in' },
+    ],
     processingTime: '15–30 Days',
     fee: 'Free',
     icon: 'checkbox-outline',
@@ -99,6 +172,26 @@ export const OFFICIAL_DOCUMENTS: OfficialDocumentGuide[] = [
     officialUrl: 'https://www.passportindia.gov.in',
     description:
       'Official international travel document certifying the holder’s identity and Indian citizenship for global travel and consular services.',
+    purpose:
+      'Enables international travel, visa applications, and serves as the highest-tier proof of citizenship and address.',
+    commonUses: [
+      'International travel, visa applications, and immigration clearance',
+      'Primary citizenship & identity proof for overseas employment/study',
+      'High-trust KYC for banking and government clearances',
+    ],
+    namingExamples: [
+      'GOV_PASSPORT_Citizen_Name_2026.pdf',
+      '2026-12-24_passport-front-back_citizen.pdf',
+    ],
+    namingGuidance: [
+      'Scan both the bio-data page (front) and address page (last) into a single PDF.',
+      'Include the expiry or issue year (e.g., 2026) when archiving renewals.',
+      'Never include your passport number in public or shared filenames.',
+    ],
+    verifiedLinks: [
+      { label: 'Passport Seva Portal (MEA)', url: 'https://www.passportindia.gov.in', badge: 'Official MEA' },
+      { label: 'mPassport Seva / Consular Info', url: 'https://portal2.passportindia.gov.in', badge: 'Verified .gov.in' },
+    ],
     processingTime: '7–14 Days (Tatkaal: 1–3 Days)',
     fee: '₹1,500 (36 pages)',
     icon: 'airplane-outline',
@@ -123,6 +216,26 @@ export const OFFICIAL_DOCUMENTS: OfficialDocumentGuide[] = [
     officialUrl: 'https://parivahan.gov.in',
     description:
       'Official motor vehicle authorization issued by Regional Transport Offices (RTOs) permitting legal driving across India.',
+    purpose:
+      'Certifies authorization to drive specific vehicle classes (MCWG, LMV, Transport) and serves as valid photo ID.',
+    commonUses: [
+      'Legal authorization to drive two-wheelers and four-wheelers',
+      'Traffic police verification via DigiLocker or mParivahan',
+      'Vehicle insurance claims and car rental verification',
+    ],
+    namingExamples: [
+      'GOV_DRIVING_LICENCE_Citizen_Name_2026.pdf',
+      '2026-12-24_dl-lmv-mcwg_citizen.pdf',
+    ],
+    namingGuidance: [
+      'Include vehicle class (e.g., LMV or MCWG) if storing multiple licences.',
+      'Combine front and back smart-card scans into one clear PDF.',
+      'Add renewal year so expiring licences are easy to spot.',
+    ],
+    verifiedLinks: [
+      { label: 'Parivahan Sewa Portal', url: 'https://parivahan.gov.in', badge: 'Official MoRTH' },
+      { label: 'Sarathi Driving Licence Services', url: 'https://sarathi.parivahan.gov.in', badge: 'Verified .gov.in' },
+    ],
     processingTime: '7–14 Days after Driving Test',
     fee: '₹200–₹700 (by vehicle class)',
     icon: 'car-sport-outline',

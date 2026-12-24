@@ -1,15 +1,31 @@
-import React from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { saveNamedDocument } from '@/api/client';
 import { GovColors, GovRadius } from '@/constants/govTheme';
 import { OFFICIAL_DOCUMENTS } from '@/data/officialDocuments';
 import { useResponsive } from '@/hooks/useResponsive';
+import { markDocumentViewed } from '@/utils/recentStore';
 
 export default function OfficialDocumentDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { horizontalPadding } = useResponsive();
+
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   const doc = OFFICIAL_DOCUMENTS.find((item) => item.slug === slug);
 
@@ -20,6 +36,47 @@ export default function OfficialDocumentDetailScreen() {
       </View>
     );
   }
+
+  const handleSaveToVault = async () => {
+    try {
+      setSaving(true);
+      const created = await saveNamedDocument(doc.namingExamples[0]);
+      markDocumentViewed(created.id);
+      setSaved(true);
+      Alert.alert(
+        'Saved to Citizen Vault',
+        `${created.name} has been saved to your vault.`,
+        [
+          { text: 'Open Vault', onPress: () => router.push('/(tabs)/starred') },
+          { text: 'OK' },
+        ]
+      );
+    } catch (err) {
+      Alert.alert('Save Failed', err instanceof Error ? err.message : 'Unable to save to vault');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleShare = async () => {
+    const message = `${doc.name} (${doc.authority})\nPurpose: ${doc.purpose}\nRecommended Filename: ${doc.namingExamples[0]}\nOfficial Portal: ${doc.officialUrl}`;
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ title: doc.name, text: message, url: doc.officialUrl });
+          return;
+        }
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(message);
+          Alert.alert('Copied to Share', 'Document guide details copied to clipboard.');
+          return;
+        }
+      }
+      await Share.share({ title: doc.name, message });
+    } catch {
+      // User dismissed share sheet
+    }
+  };
 
   return (
     <ScrollView
@@ -51,37 +108,101 @@ export default function OfficialDocumentDetailScreen() {
               <Text style={styles.metaValue}>{doc.fee}</Text>
             </View>
           </View>
-        </View>
 
-        {/* Official Reference Card */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Official Reference</Text>
-          <View style={styles.refBox}>
-            <Ionicons name="document-text-outline" size={18} color={GovColors.navy900} />
-            <Text style={styles.refCode}>{doc.referenceCode}</Text>
+          {/* Save & Share Quick Bar */}
+          <View style={styles.heroActions}>
+            <Pressable
+              onPress={handleSaveToVault}
+              disabled={saving}
+              style={[styles.heroSaveBtn, saved && styles.heroSavedBtn]}>
+              {saving ? (
+                <ActivityIndicator size="small" color={GovColors.navy900} />
+              ) : (
+                <>
+                  <Ionicons
+                    name={saved ? 'bookmark' : 'bookmark-outline'}
+                    size={17}
+                    color={GovColors.navy900}
+                  />
+                  <Text style={styles.heroSaveText}>{saved ? 'Saved in Vault' : 'Save'}</Text>
+                </>
+              )}
+            </Pressable>
+
+            <Pressable onPress={handleShare} style={styles.heroShareBtn}>
+              <Ionicons name="share-social-outline" size={17} color={GovColors.white} />
+              <Text style={styles.heroShareText}>Share</Text>
+            </Pressable>
           </View>
-
-          <Pressable
-            onPress={() => Linking.openURL(doc.officialUrl)}
-            style={styles.portalLinkRow}>
-            <Ionicons name="globe-outline" size={18} color={GovColors.navy800} />
-            <Text style={styles.portalUrl}>{doc.officialUrl}</Text>
-            <Ionicons name="open-outline" size={16} color={GovColors.navy800} />
-          </Pressable>
         </View>
 
-        {/* Highlights */}
+        {/* Purpose & Common Uses */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Key Features</Text>
-          {doc.highlights.map((item) => (
-            <View key={item} style={styles.listRow}>
-              <Ionicons name="shield-checkmark" size={17} color={GovColors.navy900} />
-              <Text style={styles.listText}>{item}</Text>
+          <Text style={styles.cardTitle}>Purpose & Common Uses</Text>
+          <Text style={styles.purposeText}>{doc.purpose}</Text>
+          {doc.commonUses.map((use) => (
+            <View key={use} style={styles.listRow}>
+              <Ionicons name="checkmark-done-circle" size={17} color={GovColors.navy900} />
+              <Text style={styles.listText}>{use}</Text>
             </View>
           ))}
         </View>
 
-        {/* Required Documents */}
+        {/* Naming Examples & Guidance */}
+        <View style={styles.card}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.cardTitle}>Naming Examples & Guidance</Text>
+            <Pressable onPress={() => router.push('/naming-helper')}>
+              <Text style={styles.helperLink}>Open Helper</Text>
+            </Pressable>
+          </View>
+
+          {doc.namingExamples.map((example) => (
+            <View key={example} style={styles.examplePill}>
+              <Ionicons name="document-text-outline" size={16} color={GovColors.navy900} />
+              <Text style={styles.exampleCode} selectable>
+                {example}
+              </Text>
+            </View>
+          ))}
+
+          <View style={styles.guidanceWrap}>
+            {doc.namingGuidance.map((tip) => (
+              <View key={tip} style={styles.listRow}>
+                <Ionicons name="information-circle-outline" size={17} color={GovColors.navy800} />
+                <Text style={styles.listText}>{tip}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Verified Official Website Links */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Verified Official Website Links</Text>
+          <View style={styles.refBox}>
+            <Ionicons name="shield-checkmark" size={17} color={GovColors.success} />
+            <Text style={styles.refCode}>Reference: {doc.referenceCode}</Text>
+          </View>
+
+          {doc.verifiedLinks.map((link) => (
+            <Pressable
+              key={link.url}
+              onPress={() => Linking.openURL(link.url)}
+              style={styles.verifiedLinkCard}>
+              <View style={styles.verifiedLinkInfo}>
+                <View style={styles.verifiedBadge}>
+                  <Ionicons name="shield-checkmark" size={12} color={GovColors.success} />
+                  <Text style={styles.verifiedBadgeText}>{link.badge}</Text>
+                </View>
+                <Text style={styles.verifiedLabel}>{link.label}</Text>
+                <Text style={styles.portalUrl}>{link.url}</Text>
+              </View>
+              <Ionicons name="open-outline" size={18} color={GovColors.navy900} />
+            </Pressable>
+          ))}
+        </View>
+
+        {/* Required Supporting Documents */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Required Supporting Documents</Text>
           {doc.requiredDocs.map((req) => (
@@ -92,20 +213,18 @@ export default function OfficialDocumentDetailScreen() {
           ))}
         </View>
 
-        {/* Action Buttons */}
+        {/* Bottom Actions */}
         <View style={styles.actionsRow}>
-          <Pressable
-            onPress={() => router.push('/(tabs)/starred')}
-            style={styles.primaryBtn}>
+          <Pressable onPress={handleSaveToVault} disabled={saving} style={styles.primaryBtn}>
             <Ionicons name="cloud-upload-outline" size={19} color={GovColors.white} />
-            <Text style={styles.primaryBtnText}>Store in Citizen Vault</Text>
+            <Text style={styles.primaryBtnText}>
+              {saved ? 'Saved to Citizen Vault' : 'Save Template to Vault'}
+            </Text>
           </Pressable>
 
-          <Pressable
-            onPress={() => Linking.openURL(doc.officialUrl)}
-            style={styles.secondaryBtn}>
-            <Ionicons name="open-outline" size={19} color={GovColors.navy900} />
-            <Text style={styles.secondaryBtnText}>Visit Official Portal</Text>
+          <Pressable onPress={handleShare} style={styles.secondaryBtn}>
+            <Ionicons name="share-outline" size={19} color={GovColors.navy900} />
+            <Text style={styles.secondaryBtnText}>Share Document Guide</Text>
           </Pressable>
         </View>
       </View>
@@ -120,11 +239,11 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingTop: 16,
-    paddingBottom: 32,
+    paddingBottom: 36,
   },
   maxWidthWrap: {
     width: '100%',
-    maxWidth: 820,
+    maxWidth: 840,
     alignSelf: 'center',
     gap: 14,
   },
@@ -193,6 +312,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.2)',
     paddingTop: 14,
+    marginBottom: 16,
   },
   metaCol: {
     flex: 1,
@@ -209,6 +329,45 @@ const styles = StyleSheet.create({
     color: GovColors.white,
     marginTop: 2,
   },
+  heroActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  heroSaveBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: GovColors.white,
+    borderRadius: GovRadius.sm,
+    paddingVertical: 10,
+  },
+  heroSavedBtn: {
+    backgroundColor: GovColors.successBg,
+  },
+  heroSaveText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: GovColors.navy900,
+  },
+  heroShareBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: GovColors.navy800,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+    borderRadius: GovRadius.sm,
+    paddingVertical: 10,
+  },
+  heroShareText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: GovColors.white,
+  },
   card: {
     backgroundColor: GovColors.white,
     borderRadius: GovRadius.lg,
@@ -217,34 +376,96 @@ const styles = StyleSheet.create({
     borderColor: GovColors.border,
     gap: 10,
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   cardTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: GovColors.textPrimary,
-    marginBottom: 2,
+  },
+  helperLink: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: GovColors.navy800,
+  },
+  purposeText: {
+    fontSize: 14,
+    color: GovColors.textSecondary,
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  examplePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: GovColors.navy50,
+    borderWidth: 1,
+    borderColor: GovColors.border,
+    borderRadius: GovRadius.sm,
+    padding: 11,
+  },
+  exampleCode: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: GovColors.navy900,
+  },
+  guidanceWrap: {
+    gap: 8,
+    marginTop: 4,
   },
   refBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: GovColors.navy50,
-    padding: 12,
+    backgroundColor: GovColors.successBg,
+    padding: 10,
     borderRadius: GovRadius.sm,
   },
   refCode: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
-    color: GovColors.navy900,
+    color: GovColors.success,
   },
-  portalLinkRow: {
+  verifiedLinkCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingTop: 4,
+    backgroundColor: GovColors.navy50,
+    borderWidth: 1,
+    borderColor: GovColors.border,
+    borderRadius: GovRadius.md,
+    padding: 12,
+    gap: 10,
+  },
+  verifiedLinkInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: GovColors.successBg,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: GovRadius.pill,
+  },
+  verifiedBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: GovColors.success,
+  },
+  verifiedLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: GovColors.textPrimary,
   },
   portalUrl: {
-    flex: 1,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
     color: GovColors.navy800,
     textDecorationLine: 'underline',
