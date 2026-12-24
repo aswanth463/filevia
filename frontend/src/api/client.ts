@@ -32,6 +32,7 @@ export async function fetchFiles(params?: {
   search?: string;
   starred?: boolean;
   category?: string;
+  type?: 'file' | 'folder';
 }): Promise<FileItem[]> {
   const query = new URLSearchParams();
   if (params?.folderId !== undefined) {
@@ -45,6 +46,9 @@ export async function fetchFiles(params?: {
   }
   if (params?.category && params.category !== 'all') {
     query.set('category', params.category);
+  }
+  if (params?.type) {
+    query.set('type', params.type);
   }
   const qs = query.toString();
   const data = await request<{ items: FileItem[] }>(`/api/files${qs ? `?${qs}` : ''}`);

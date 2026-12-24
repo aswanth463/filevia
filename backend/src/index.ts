@@ -51,7 +51,7 @@ app.get('/api/stats', (_req: Request, res: Response) => {
 });
 
 app.get('/api/files', (req: Request, res: Response) => {
-  const { folderId, search, starred, category } = req.query;
+  const { folderId, search, starred, category, type } = req.query;
   let items = readItems();
 
   if (starred === 'true') {
@@ -59,8 +59,12 @@ app.get('/api/files', (req: Request, res: Response) => {
   } else if (typeof folderId === 'string') {
     const targetParent = folderId === '' || folderId === 'root' ? null : folderId;
     items = items.filter((item) => item.parentId === targetParent);
-  } else if (!search && !category) {
+  } else if (!search && !category && !type) {
     items = items.filter((item) => item.parentId === null);
+  }
+
+  if (type === 'file' || type === 'folder') {
+    items = items.filter((item) => item.type === type);
   }
 
   if (typeof category === 'string' && category !== 'all') {

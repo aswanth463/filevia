@@ -42,7 +42,7 @@ app.get('/api/stats', (_req, res) => {
     res.json((0, store_1.computeStats)(MAX_STORAGE_BYTES));
 });
 app.get('/api/files', (req, res) => {
-    const { folderId, search, starred, category } = req.query;
+    const { folderId, search, starred, category, type } = req.query;
     let items = (0, store_1.readItems)();
     if (starred === 'true') {
         items = items.filter((item) => item.starred);
@@ -51,8 +51,11 @@ app.get('/api/files', (req, res) => {
         const targetParent = folderId === '' || folderId === 'root' ? null : folderId;
         items = items.filter((item) => item.parentId === targetParent);
     }
-    else if (!search && !category) {
+    else if (!search && !category && !type) {
         items = items.filter((item) => item.parentId === null);
+    }
+    if (type === 'file' || type === 'folder') {
+        items = items.filter((item) => item.type === type);
     }
     if (typeof category === 'string' && category !== 'all') {
         items = items.filter((item) => item.category === category);
