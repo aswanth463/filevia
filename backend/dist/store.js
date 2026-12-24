@@ -9,6 +9,7 @@ exports.readItems = readItems;
 exports.writeItems = writeItems;
 exports.createFolder = createFolder;
 exports.addUploadedFile = addUploadedFile;
+exports.addNamedDocument = addNamedDocument;
 exports.computeStats = computeStats;
 exports.readSearchHistory = readSearchHistory;
 exports.addSearchHistory = addSearchHistory;
@@ -164,6 +165,30 @@ function addUploadedFile(params) {
         parentId: params.parentId || null,
         starred: false,
         storageName: params.storageName,
+        createdAt: now,
+        updatedAt: now,
+    };
+    items.unshift(item);
+    writeItems(items);
+    return item;
+}
+function addNamedDocument(params) {
+    const items = readItems();
+    const now = new Date().toISOString();
+    const cleanName = params.name.trim();
+    const item = {
+        id: crypto_1.default.randomUUID(),
+        name: cleanName,
+        type: 'file',
+        category: params.category || categorizeMime('application/pdf', cleanName),
+        mimeType: cleanName.endsWith('.png')
+            ? 'image/png'
+            : cleanName.endsWith('.jpg') || cleanName.endsWith('.jpeg')
+                ? 'image/jpeg'
+                : 'application/pdf',
+        size: 2048,
+        parentId: params.parentId ?? null,
+        starred: true,
         createdAt: now,
         updatedAt: now,
     };

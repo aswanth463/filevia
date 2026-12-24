@@ -267,6 +267,18 @@ export default function HomeDashboardScreen() {
           </Pressable>
 
           <Pressable
+            onPress={() => router.push('/naming-helper')}
+            style={({ pressed }) => [styles.quickCard, pressed && styles.quickCardPressed]}>
+            <View style={styles.quickIcon}>
+              <Ionicons name="sparkles-outline" size={20} color={GovColors.white} />
+            </View>
+            <View style={styles.quickTextWrap}>
+              <Text style={styles.quickTitle}>Naming Helper</Text>
+              <Text style={styles.quickSub}>Standardize filenames</Text>
+            </View>
+          </Pressable>
+
+          <Pressable
             onPress={() => router.push('/(tabs)/activity')}
             style={({ pressed }) => [styles.quickCard, pressed && styles.quickCardPressed]}>
             <View style={styles.quickIcon}>

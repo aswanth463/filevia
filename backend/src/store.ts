@@ -175,6 +175,35 @@ export function addUploadedFile(params: {
   return item;
 }
 
+export function addNamedDocument(params: {
+  name: string;
+  category?: FileCategory;
+  parentId?: string | null;
+}): FileItem {
+  const items = readItems();
+  const now = new Date().toISOString();
+  const cleanName = params.name.trim();
+  const item: FileItem = {
+    id: crypto.randomUUID(),
+    name: cleanName,
+    type: 'file',
+    category: params.category || categorizeMime('application/pdf', cleanName),
+    mimeType: cleanName.endsWith('.png')
+      ? 'image/png'
+      : cleanName.endsWith('.jpg') || cleanName.endsWith('.jpeg')
+        ? 'image/jpeg'
+        : 'application/pdf',
+    size: 2048,
+    parentId: params.parentId ?? null,
+    starred: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  items.unshift(item);
+  writeItems(items);
+  return item;
+}
+
 export function computeStats(maxStorageBytes: number): StorageStats {
   const items = readItems();
   const byCategory: StorageStats['byCategory'] = {

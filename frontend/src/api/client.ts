@@ -153,3 +153,12 @@ export async function clearSearchHistory(query?: string): Promise<string[]> {
   });
   return data.history;
 }
+
+export async function saveNamedDocument(name: string, parentId?: string | null): Promise<FileItem> {
+  const data = await request<{ item: FileItem }>('/api/files/named', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, parentId: parentId ?? null }),
+  });
+  return data.item;
+}

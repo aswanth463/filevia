@@ -6,6 +6,7 @@ import path from 'path';
 import fs from 'fs';
 import {
   UPLOADS_DIR,
+  addNamedDocument,
   addSearchHistory,
   addUploadedFile,
   computeStats,
@@ -157,6 +158,16 @@ app.post('/api/folders', (req: Request, res: Response) => {
   }
   const folder = createFolder(name, parentId ?? null);
   res.status(201).json({ item: folder });
+});
+
+app.post('/api/files/named', (req: Request, res: Response) => {
+  const { name, parentId } = req.body as { name?: string; parentId?: string | null };
+  if (!name || typeof name !== 'string' || !name.trim()) {
+    res.status(400).json({ error: 'Document name is required' });
+    return;
+  }
+  const item = addNamedDocument({ name, parentId: parentId ?? null });
+  res.status(201).json({ item });
 });
 
 app.post('/api/files/upload', upload.single('file'), (req: Request, res: Response) => {

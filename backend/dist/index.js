@@ -133,6 +133,15 @@ app.post('/api/folders', (req, res) => {
     const folder = (0, store_1.createFolder)(name, parentId ?? null);
     res.status(201).json({ item: folder });
 });
+app.post('/api/files/named', (req, res) => {
+    const { name, parentId } = req.body;
+    if (!name || typeof name !== 'string' || !name.trim()) {
+        res.status(400).json({ error: 'Document name is required' });
+        return;
+    }
+    const item = (0, store_1.addNamedDocument)({ name, parentId: parentId ?? null });
+    res.status(201).json({ item });
+});
 app.post('/api/files/upload', upload.single('file'), (req, res) => {
     if (!req.file) {
         res.status(400).json({ error: 'No file uploaded' });
