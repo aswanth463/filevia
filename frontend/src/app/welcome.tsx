@@ -63,17 +63,17 @@ export default function WelcomeScreen() {
 
         {/* Primary CTA */}
         <Pressable
-          onPress={() => router.replace('/(tabs)')}
+          onPress={() => router.push('/onboarding')}
           style={({ pressed }) => [styles.ctaBtn, pressed && styles.ctaBtnPressed]}>
-          <Text style={styles.ctaText}>Enter Citizen Portal</Text>
+          <Text style={styles.ctaText}>Take Quick Tour</Text>
           <Ionicons name="arrow-forward" size={19} color={GovColors.white} />
         </Pressable>
 
         <Pressable
-          onPress={() => router.replace('/(tabs)/starred')}
+          onPress={() => router.replace('/(tabs)')}
           style={styles.secondaryBtn}>
-          <Ionicons name="cloud-upload-outline" size={18} color={GovColors.navy900} />
-          <Text style={styles.secondaryText}>Go Directly to Document Vault</Text>
+          <Ionicons name="grid-outline" size={18} color={GovColors.navy900} />
+          <Text style={styles.secondaryText}>Skip to Citizen Dashboard</Text>
         </Pressable>
       </View>
     </ScrollView>
