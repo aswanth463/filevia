@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GovColors, GovRadius } from '@/constants/govTheme';
 import { FileItem } from '@/types/file';
 import { formatBytes, formatDate, getCategoryMeta } from '@/utils/format';
 
@@ -22,8 +23,8 @@ export function FileRow({ item, onPress, onToggleStar, onDelete }: FileRowProps)
     <Pressable
       onPress={() => onPress(item)}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
-      <View style={[styles.iconBox, { backgroundColor: meta.bg }]}>
-        <Ionicons name={meta.icon} size={22} color={meta.color} />
+      <View style={styles.iconBox}>
+        <Ionicons name={meta.icon} size={22} color={GovColors.navy900} />
       </View>
 
       <View style={styles.info}>
@@ -44,7 +45,7 @@ export function FileRow({ item, onPress, onToggleStar, onDelete }: FileRowProps)
           <Ionicons
             name={item.starred ? 'star' : 'star-outline'}
             size={20}
-            color={item.starred ? '#F59E0B' : '#9CA3AF'}
+            color={item.starred ? GovColors.gold : GovColors.textMuted}
           />
         </Pressable>
 
@@ -53,7 +54,7 @@ export function FileRow({ item, onPress, onToggleStar, onDelete }: FileRowProps)
           hitSlop={8}
           style={styles.actionBtn}
           accessibilityLabel="Delete item">
-          <Ionicons name="trash-outline" size={19} color="#EF4444" />
+          <Ionicons name="trash-outline" size={19} color={GovColors.danger} />
         </Pressable>
       </View>
     </Pressable>
@@ -64,20 +65,21 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 12,
+    backgroundColor: GovColors.white,
+    borderRadius: GovRadius.md,
+    padding: 13,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: GovColors.border,
   },
   cardPressed: {
-    backgroundColor: '#F9FAFB',
+    backgroundColor: GovColors.navy50,
   },
   iconBox: {
     width: 44,
     height: 44,
     borderRadius: 12,
+    backgroundColor: GovColors.navy100,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -89,12 +91,12 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#111827',
+    color: GovColors.textPrimary,
     marginBottom: 2,
   },
   subtitle: {
     fontSize: 12,
-    color: '#6B7280',
+    color: GovColors.textSecondary,
   },
   actions: {
     flexDirection: 'row',

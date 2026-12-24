@@ -1,11 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Modal,
   Pressable,
-  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,484 +8,403 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  createFolder,
-  deleteFile,
-  fetchFiles,
-  updateFile,
-  uploadFile,
-} from '@/api/client';
-import { FileRow } from '@/components/FileRow';
-import { FileItem } from '@/types/file';
+import { GovColors, GovRadius } from '@/constants/govTheme';
+import { GOV_SERVICES, GovService } from '@/data/govServices';
+import { ServiceCard } from '@/components/ServiceCard';
+import { useResponsive } from '@/hooks/useResponsive';
 
 const CATEGORIES = [
-  { key: 'all', label: 'All' },
-  { key: 'document', label: 'Docs' },
-  { key: 'image', label: 'Images' },
-  { key: 'video', label: 'Videos' },
-  { key: 'audio', label: 'Audio' },
+  { key: 'all', label: 'All Services', icon: 'grid-outline' },
+  { key: 'identity', label: 'Identity', icon: 'id-card-outline' },
+  { key: 'tax', label: 'Tax', icon: 'receipt-outline' },
+  { key: 'certificates', label: 'Certificates', icon: 'document-text-outline' },
+  { key: 'health', label: 'Health', icon: 'medkit-outline' },
+  { key: 'transport', label: 'Transport', icon: 'car-outline' },
 ] as const;
 
-export default function FilesScreen() {
+export default function GovServicesHomeScreen() {
   const router = useRouter();
-  const [items, setItems] = useState<FileItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { columns, horizontalPadding, isDesktop, isTablet } = useResponsive();
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<string>('all');
-  const [folderStack, setFolderStack] = useState<{ id: string | null; name: string }[]>([
-    { id: null, name: 'My Drive' },
-  ]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  const [folderModalOpen, setFolderModalOpen] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
-  const [uploading, setUploading] = useState(false);
+  const filteredServices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return GOV_SERVICES.filter((service) => {
+      const matchesCat = selectedCategory === 'all' || service.category === selectedCategory;
+      const matchesQuery =
+        !q ||
+        service.title.toLowerCase().includes(q) ||
+        service.department.toLowerCase().includes(q) ||
+        service.description.toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [search, selectedCategory]);
 
-  const currentFolder = folderStack[folderStack.length - 1];
+  const cardWidthStyle = useMemo(() => {
+    if (columns === 3) return { width: '32%' as const };
+    if (columns === 2) return { width: '48.5%' as const };
+    return { width: '100%' as const };
+  }, [columns]);
 
-  const loadFiles = useCallback(async () => {
-    try {
-      setError(null);
-      const data = await fetchFiles({
-        folderId: search || category !== 'all' ? undefined : currentFolder.id,
-        search: search.trim() || undefined,
-        category,
-      });
-      setItems(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach Filevia backend');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [currentFolder.id, search, category]);
-
-  useEffect(() => {
-    loadFiles();
-  }, [loadFiles]);
-
-  const handleUpload = async () => {
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        copyToCacheDirectory: true,
-        multiple: false,
-      });
-      if (result.canceled || !result.assets?.length) return;
-
-      const asset = result.assets[0];
-      setUploading(true);
-      await uploadFile({
-        uri: asset.uri,
-        name: asset.name,
-        mimeType: asset.mimeType,
-        parentId: currentFolder.id,
-        file: (asset as unknown as { file?: File }).file,
-      });
-      await loadFiles();
-    } catch (err) {
-      Alert.alert('Upload Failed', err instanceof Error ? err.message : 'Could not upload file');
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleCreateFolder = async () => {
-    const trimmed = newFolderName.trim();
-    if (!trimmed) return;
-    try {
-      await createFolder(trimmed, currentFolder.id);
-      setNewFolderName('');
-      setFolderModalOpen(false);
-      await loadFiles();
-    } catch (err) {
-      Alert.alert('Error', err instanceof Error ? err.message : 'Could not create folder');
-    }
-  };
-
-  const handlePressItem = (item: FileItem) => {
-    if (item.type === 'folder') {
-      setFolderStack((prev) => [...prev, { id: item.id, name: item.name }]);
-    } else {
-      router.push(`/file/${item.id}`);
-    }
-  };
-
-  const handleToggleStar = async (item: FileItem) => {
-    try {
-      const updated = await updateFile(item.id, { starred: !item.starred });
-      setItems((prev) => prev.map((entry) => (entry.id === item.id ? updated : entry)));
-    } catch (err) {
-      Alert.alert('Error', err instanceof Error ? err.message : 'Could not update item');
-    }
-  };
-
-  const handleDelete = async (item: FileItem) => {
-    try {
-      await deleteFile(item.id);
-      setItems((prev) => prev.filter((entry) => entry.id !== item.id));
-    } catch (err) {
-      Alert.alert('Error', err instanceof Error ? err.message : 'Could not delete item');
-    }
+  const handleOpenService = (service: GovService) => {
+    router.push(`/service/${service.id}`);
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.searchRow}>
-        <Ionicons name="search" size={18} color="#9CA3AF" style={styles.searchIcon} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search files and folders..."
-          placeholderTextColor="#9CA3AF"
-          style={styles.searchInput}
-        />
-        {search.length > 0 && (
-          <Pressable onPress={() => setSearch('')} hitSlop={8}>
-            <Ionicons name="close-circle" size={18} color="#9CA3AF" />
-          </Pressable>
-        )}
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipRow}
-        style={styles.chipScroll}>
-        {CATEGORIES.map((cat) => {
-          const active = category === cat.key;
-          return (
-            <Pressable
-              key={cat.key}
-              onPress={() => setCategory(cat.key)}
-              style={[styles.chip, active && styles.chipActive]}>
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      <View style={styles.toolbar}>
-        <View style={styles.breadcrumb}>
-          {folderStack.length > 1 && (
-            <Pressable
-              onPress={() => setFolderStack((prev) => prev.slice(0, -1))}
-              style={styles.backBtn}>
-              <Ionicons name="arrow-back" size={18} color="#2563EB" />
-            </Pressable>
-          )}
-          <Text style={styles.folderTitle} numberOfLines={1}>
-            {currentFolder.name}
-          </Text>
-        </View>
-
-        <View style={styles.toolbarActions}>
-          <Pressable
-            onPress={() => setFolderModalOpen(true)}
-            style={styles.secondaryBtn}>
-            <Ionicons name="folder-outline" size={17} color="#2563EB" />
-            <Text style={styles.secondaryBtnText}>Folder</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={handleUpload}
-            disabled={uploading}
-            style={styles.primaryBtn}>
-            {uploading ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <>
-                <Ionicons name="cloud-upload-outline" size={17} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>Upload</Text>
-              </>
-            )}
-          </Pressable>
-        </View>
-      </View>
-
-      {error && (
-        <View style={styles.errorBanner}>
-          <Ionicons name="warning-outline" size={18} color="#B91C1C" />
-          <Text style={styles.errorText} numberOfLines={2}>
-            {error}
-          </Text>
-          <Pressable onPress={loadFiles}>
-            <Text style={styles.retryText}>Retry</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color="#2563EB" />
-        </View>
-      ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                setRefreshing(true);
-                loadFiles();
-              }}
-            />
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Ionicons name="folder-open-outline" size={44} color="#9CA3AF" />
-              <Text style={styles.emptyTitle}>No files here yet</Text>
-              <Text style={styles.emptySub}>Tap Upload or Folder to add items to Filevia.</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.scrollContent, { paddingHorizontal: horizontalPadding }]}>
+      <View style={styles.maxWidthWrap}>
+        {/* Navy Hero Banner */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroHeader}>
+            <View style={styles.sealBadge}>
+              <Ionicons name="shield-checkmark" size={24} color={GovColors.navy900} />
             </View>
-          }
-          renderItem={({ item }) => (
-            <FileRow
-              item={item}
-              onPress={handlePressItem}
-              onToggleStar={handleToggleStar}
-              onDelete={handleDelete}
-            />
-          )}
-        />
-      )}
-
-      <Modal visible={folderModalOpen} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Create New Folder</Text>
-            <TextInput
-              value={newFolderName}
-              onChangeText={setNewFolderName}
-              placeholder="Folder name"
-              autoFocus
-              style={styles.modalInput}
-            />
-            <View style={styles.modalActions}>
-              <Pressable
-                onPress={() => {
-                  setFolderModalOpen(false);
-                  setNewFolderName('');
-                }}
-                style={styles.modalCancel}>
-                <Text style={styles.modalCancelText}>Cancel</Text>
-              </Pressable>
-              <Pressable onPress={handleCreateFolder} style={styles.modalConfirm}>
-                <Text style={styles.modalConfirmText}>Create</Text>
-              </Pressable>
+            <View style={styles.heroBadgePill}>
+              <Text style={styles.heroBadgeText}>OFFICIAL CITIZEN PORTAL</Text>
             </View>
           </View>
+
+          <Text style={styles.heroTitle}>Public Services, Simplified</Text>
+          <Text style={styles.heroSubtitle}>
+            Apply for certificates, manage tax filings, and store verified government documents in
+            one secure portal.
+          </Text>
+
+          <View style={styles.searchBar}>
+            <Ionicons name="search" size={18} color={GovColors.textMuted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search passports, licenses, tax, health..."
+              placeholderTextColor={GovColors.textMuted}
+              style={styles.searchInput}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                <Ionicons name="close-circle" size={18} color={GovColors.textMuted} />
+              </Pressable>
+            )}
+          </View>
         </View>
-      </Modal>
-    </View>
+
+        {/* Quick Action Strip */}
+        <View style={[styles.quickRow, (isTablet || isDesktop) && styles.quickRowWide]}>
+          <Pressable
+            onPress={() => router.push('/(tabs)/starred')}
+            style={({ pressed }) => [styles.quickCard, pressed && styles.quickCardPressed]}>
+            <View style={styles.quickIcon}>
+              <Ionicons name="cloud-upload-outline" size={20} color={GovColors.white} />
+            </View>
+            <View style={styles.quickTextWrap}>
+              <Text style={styles.quickTitle}>Document Vault</Text>
+              <Text style={styles.quickSub}>Upload & verify IDs</Text>
+            </View>
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/(tabs)/activity')}
+            style={({ pressed }) => [styles.quickCard, pressed && styles.quickCardPressed]}>
+            <View style={styles.quickIcon}>
+              <Ionicons name="checkmark-done-outline" size={20} color={GovColors.white} />
+            </View>
+            <View style={styles.quickTextWrap}>
+              <Text style={styles.quickTitle}>Track Applications</Text>
+              <Text style={styles.quickSub}>3 active requests</Text>
+            </View>
+          </Pressable>
+        </View>
+
+        {/* Category Filter Chips */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+          style={styles.chipScroll}>
+          {CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat.key;
+            return (
+              <Pressable
+                key={cat.key}
+                onPress={() => setSelectedCategory(cat.key)}
+                style={[styles.chip, active && styles.chipActive]}>
+                <Ionicons
+                  name={cat.icon}
+                  size={15}
+                  color={active ? GovColors.white : GovColors.navy900}
+                />
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{cat.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Responsive Services Grid */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Available Government Services</Text>
+          <Text style={styles.sectionCount}>{filteredServices.length} services</Text>
+        </View>
+
+        {filteredServices.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Ionicons name="search-outline" size={36} color={GovColors.textMuted} />
+            <Text style={styles.emptyTitle}>No matching services</Text>
+            <Text style={styles.emptySub}>Try clearing your search or selecting another category.</Text>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {filteredServices.map((service) => (
+              <ServiceCard
+                key={service.id}
+                service={service}
+                onPress={handleOpenService}
+                widthStyle={cardWidthStyle}
+              />
+            ))}
+          </View>
+        )}
+
+        {/* Public Notice Banner */}
+        <View style={styles.noticeCard}>
+          <View style={styles.noticeIcon}>
+            <Ionicons name="megaphone-outline" size={20} color={GovColors.navy900} />
+          </View>
+          <View style={styles.noticeBody}>
+            <Text style={styles.noticeTitle}>Digital Verification Active</Text>
+            <Text style={styles.noticeSub}>
+              All PDFs and IDs uploaded to your Document Vault are encrypted and ready for instant
+              agency submission.
+            </Text>
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    backgroundColor: GovColors.surface,
   },
-  searchRow: {
+  scrollContent: {
+    paddingTop: 16,
+    paddingBottom: 32,
+  },
+  maxWidthWrap: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+  },
+  heroCard: {
+    backgroundColor: GovColors.navy900,
+    borderRadius: GovRadius.lg,
+    padding: 20,
+    marginBottom: 14,
+  },
+  heroHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    paddingHorizontal: 12,
-    height: 44,
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
-  searchIcon: {
-    marginRight: 8,
+  sealBadge: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: GovColors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBadgePill: {
+    backgroundColor: GovColors.navy800,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: GovRadius.pill,
+  },
+  heroBadgeText: {
+    color: GovColors.white,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  heroTitle: {
+    color: GovColors.white,
+    fontSize: 23,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
+  heroSubtitle: {
+    color: '#CBD5E1',
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 16,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: GovColors.white,
+    borderRadius: GovRadius.md,
+    paddingHorizontal: 12,
+    height: 46,
+    gap: 8,
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    color: '#111827',
+    fontSize: 14,
+    color: GovColors.textPrimary,
+  },
+  quickRow: {
+    flexDirection: 'column',
+    gap: 10,
+    marginBottom: 16,
+  },
+  quickRowWide: {
+    flexDirection: 'row',
+  },
+  quickCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: GovColors.white,
+    borderRadius: GovRadius.md,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: GovColors.border,
+    gap: 12,
+  },
+  quickCardPressed: {
+    backgroundColor: GovColors.navy50,
+  },
+  quickIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 11,
+    backgroundColor: GovColors.navy900,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickTextWrap: {
+    flex: 1,
+  },
+  quickTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: GovColors.textPrimary,
+  },
+  quickSub: {
+    fontSize: 12,
+    color: GovColors.textSecondary,
   },
   chipScroll: {
     flexGrow: 0,
-    marginTop: 12,
+    marginBottom: 16,
   },
   chipRow: {
     gap: 8,
     paddingRight: 8,
   },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: GovColors.white,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: GovColors.border,
+    borderRadius: GovRadius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   chipActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+    backgroundColor: GovColors.navy900,
+    borderColor: GovColors.navy900,
   },
   chipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#4B5563',
+    color: GovColors.navy900,
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: GovColors.white,
   },
-  toolbar: {
+  sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 14,
-    marginBottom: 10,
-  },
-  breadcrumb: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 8,
-  },
-  backBtn: {
-    marginRight: 6,
-    padding: 4,
-  },
-  folderTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  toolbarActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  secondaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: '#EFF6FF',
-  },
-  secondaryBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#2563EB',
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: '#2563EB',
-  },
-  primaryBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FEE2E2',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 12,
-    color: '#991B1B',
-  },
-  retryText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B91C1C',
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listContent: {
-    paddingBottom: 24,
-  },
-  emptyBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 64,
-  },
-  emptyTitle: {
-    marginTop: 12,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#374151',
-  },
-  emptySub: {
-    marginTop: 4,
-    fontSize: 13,
-    color: '#6B7280',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 20,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#111827',
     marginBottom: 12,
   },
-  modalInput: {
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: '#111827',
-    marginBottom: 16,
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: GovColors.textPrimary,
   },
-  modalActions: {
+  sectionCount: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: GovColors.navy800,
+  },
+  grid: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
+    flexWrap: 'wrap',
+    gap: 14,
+    marginBottom: 18,
   },
-  modalCancel: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 8,
+  emptyCard: {
+    backgroundColor: GovColors.white,
+    borderRadius: GovRadius.lg,
+    borderWidth: 1,
+    borderColor: GovColors.border,
+    padding: 32,
+    alignItems: 'center',
+    marginBottom: 18,
   },
-  modalCancelText: {
-    color: '#6B7280',
-    fontWeight: '600',
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: GovColors.textPrimary,
+    marginTop: 10,
   },
-  modalConfirm: {
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: '#2563EB',
+  emptySub: {
+    fontSize: 13,
+    color: GovColors.textSecondary,
+    marginTop: 4,
+    textAlign: 'center',
   },
-  modalConfirmText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+  noticeCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: GovColors.navy100,
+    borderRadius: GovRadius.md,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: GovColors.border,
+    gap: 12,
+  },
+  noticeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: GovColors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noticeBody: {
+    flex: 1,
+  },
+  noticeTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: GovColors.navy900,
+    marginBottom: 2,
+  },
+  noticeSub: {
+    fontSize: 12,
+    color: GovColors.textSecondary,
+    lineHeight: 18,
   },
 });

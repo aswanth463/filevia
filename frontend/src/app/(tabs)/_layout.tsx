@@ -1,62 +1,71 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { GovColors } from '@/constants/govTheme';
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#2563EB',
-        tabBarInactiveTintColor: '#6B7280',
+        tabBarActiveTintColor: GovColors.navy900,
+        tabBarInactiveTintColor: GovColors.textMuted,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#E5E7EB',
-          height: 62,
+          backgroundColor: GovColors.white,
+          borderTopColor: GovColors.border,
+          height: 64,
           paddingBottom: 8,
           paddingTop: 6,
         },
-        headerStyle: {
-          backgroundColor: '#FFFFFF',
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
         },
+        headerStyle: {
+          backgroundColor: GovColors.navy900,
+        },
+        headerTintColor: GovColors.white,
         headerTitleStyle: {
           fontWeight: '700',
-          color: '#111827',
+          color: GovColors.white,
         },
       }}>
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Files',
-          headerTitle: 'Filevia',
+          title: 'Services',
+          headerTitle: 'CivicOne · Gov Services',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="folder-open" size={size} color={String(color)} />
+            <Ionicons name="shield-checkmark" size={size} color={String(color)} />
           ),
         }}
       />
       <Tabs.Screen
         name="starred"
         options={{
-          title: 'Starred',
+          title: 'Documents',
+          headerTitle: 'Citizen Document Vault',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="star" size={size} color={String(color)} />
+            <Ionicons name="folder-open" size={size} color={String(color)} />
           ),
         }}
       />
       <Tabs.Screen
         name="activity"
         options={{
-          title: 'Storage',
+          title: 'Status',
+          headerTitle: 'Applications & Storage',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="pie-chart" size={size} color={String(color)} />
+            <Ionicons name="clipboard" size={size} color={String(color)} />
           ),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: 'Profile',
+          headerTitle: 'Citizen Profile & Portal',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings" size={size} color={String(color)} />
+            <Ionicons name="person-circle" size={size} color={String(color)} />
           ),
         }}
       />

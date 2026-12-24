@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { GovColors } from '@/constants/govTheme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -12,17 +13,17 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerBackTitle: 'Back' }}>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerBackTitle: 'Back',
+          headerStyle: { backgroundColor: GovColors.navy900 },
+          headerTintColor: GovColors.white,
+          headerTitleStyle: { fontWeight: '700' },
+        }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="file/[id]"
-          options={{
-            title: 'File Details',
-            headerStyle: { backgroundColor: '#FFFFFF' },
-            headerTintColor: '#111827',
-          }}
-        />
+        <Stack.Screen name="service/[id]" options={{ title: 'Service Details' }} />
+        <Stack.Screen name="file/[id]" options={{ title: 'Document Details' }} />
       </Stack>
     </>
   );
