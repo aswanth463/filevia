@@ -41,6 +41,30 @@ app.get('/health', (_req, res) => {
 app.get('/api/stats', (_req, res) => {
     res.json((0, store_1.computeStats)(MAX_STORAGE_BYTES));
 });
+app.get('/api/search', (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const result = (0, store_1.searchDocumentsInDb)(q);
+    res.json(result);
+});
+app.get('/api/search/history', (_req, res) => {
+    const history = (0, store_1.readSearchHistory)();
+    const { suggestions } = (0, store_1.searchDocumentsInDb)('');
+    res.json({ history, suggestions });
+});
+app.post('/api/search/history', (req, res) => {
+    const { query } = req.body;
+    if (!query || typeof query !== 'string' || !query.trim()) {
+        res.status(400).json({ error: 'Search query is required' });
+        return;
+    }
+    const history = (0, store_1.addSearchHistory)(query);
+    res.status(201).json({ history });
+});
+app.delete('/api/search/history', (req, res) => {
+    const query = typeof req.query.q === 'string' ? req.query.q : undefined;
+    const history = (0, store_1.removeSearchHistory)(query);
+    res.json({ history });
+});
 app.get('/api/files', (req, res) => {
     const { folderId, search, starred, category, type } = req.query;
     let items = (0, store_1.readItems)();

@@ -5,6 +5,7 @@ import { FileCategory, FileItem, StorageStats } from './types';
 
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'files.json');
+const HISTORY_FILE = path.join(DATA_DIR, 'search-history.json');
 export const UPLOADS_DIR = path.resolve(__dirname, '..', 'uploads');
 
 function ensureDirs(): void {
@@ -207,4 +208,71 @@ export function computeStats(maxStorageBytes: number): StorageStats {
     folderCount,
     byCategory,
   };
+}
+
+export function readSearchHistory(): string[] {
+  ensureDirs();
+  if (!fs.existsSync(HISTORY_FILE)) {
+    const initial = ['Welcome', 'Roadmap', 'Brand-Banner'];
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
+  }
+  const raw = fs.readFileSync(HISTORY_FILE, 'utf-8');
+  return JSON.parse(raw) as string[];
+}
+
+export function addSearchHistory(query: string): string[] {
+  const trimmed = query.trim();
+  if (!trimmed) return readSearchHistory();
+  const current = readSearchHistory().filter(
+    (item) => item.toLowerCase() !== trimmed.toLowerCase()
+  );
+  const updated = [trimmed, ...current].slice(0, 10);
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+  return updated;
+}
+
+export function removeSearchHistory(query?: string): string[] {
+  ensureDirs();
+  if (!query) {
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify([], null, 2), 'utf-8');
+    return [];
+  }
+  const updated = readSearchHistory().filter(
+    (item) => item.toLowerCase() !== query.trim().toLowerCase()
+  );
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+  return updated;
+}
+
+export function searchDocumentsInDb(query: string): {
+  items: FileItem[];
+  suggestions: string[];
+} {
+  const allItems = readItems();
+  const q = query.trim().toLowerCase();
+
+  if (!q) {
+    const suggestions = Array.from(new Set(allItems.map((item) => item.name))).slice(0, 6);
+    return { items: allItems, suggestions };
+  }
+
+  const matches = allItems
+    .filter((item) => item.name.toLowerCase().includes(q))
+    .sort((a, b) => {
+      const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+      const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+
+  const suggestions = Array.from(
+    new Set(
+      allItems
+        .filter((item) => item.name.toLowerCase().includes(q))
+        .map((item) => item.name)
+    )
+  ).slice(0, 6);
+
+  return { items: matches, suggestions };
 }

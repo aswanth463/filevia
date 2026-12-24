@@ -28,6 +28,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="service/[id]" options={{ title: 'Service Details' }} />
         <Stack.Screen name="document/[slug]" options={{ title: 'Document Guide' }} />
+        <Stack.Screen name="search" options={{ title: 'Search Documents' }} />
         <Stack.Screen name="file/[id]" options={{ title: 'Document Details' }} />
       </Stack>
     </>

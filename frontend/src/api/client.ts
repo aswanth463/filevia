@@ -121,3 +121,35 @@ export async function fetchStats(): Promise<StorageStats> {
 export function getDownloadUrl(id: string): string {
   return `${currentBaseUrl}/api/files/${id}/download`;
 }
+
+export async function searchDocuments(query: string): Promise<{
+  items: FileItem[];
+  suggestions: string[];
+}> {
+  const qs = new URLSearchParams({ q: query }).toString();
+  return request(`/api/search?${qs}`);
+}
+
+export async function fetchSearchHistory(): Promise<{
+  history: string[];
+  suggestions: string[];
+}> {
+  return request('/api/search/history');
+}
+
+export async function saveSearchHistory(query: string): Promise<string[]> {
+  const data = await request<{ history: string[] }>('/api/search/history', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }),
+  });
+  return data.history;
+}
+
+export async function clearSearchHistory(query?: string): Promise<string[]> {
+  const qs = query ? `?${new URLSearchParams({ q: query }).toString()}` : '';
+  const data = await request<{ history: string[] }>(`/api/search/history${qs}`, {
+    method: 'DELETE',
+  });
+  return data.history;
+}

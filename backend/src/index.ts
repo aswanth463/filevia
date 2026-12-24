@@ -6,10 +6,14 @@ import path from 'path';
 import fs from 'fs';
 import {
   UPLOADS_DIR,
+  addSearchHistory,
   addUploadedFile,
   computeStats,
   createFolder,
   readItems,
+  readSearchHistory,
+  removeSearchHistory,
+  searchDocumentsInDb,
   writeItems,
 } from './store';
 
@@ -48,6 +52,34 @@ app.get('/health', (_req: Request, res: Response) => {
 
 app.get('/api/stats', (_req: Request, res: Response) => {
   res.json(computeStats(MAX_STORAGE_BYTES));
+});
+
+app.get('/api/search', (req: Request, res: Response) => {
+  const q = typeof req.query.q === 'string' ? req.query.q : '';
+  const result = searchDocumentsInDb(q);
+  res.json(result);
+});
+
+app.get('/api/search/history', (_req: Request, res: Response) => {
+  const history = readSearchHistory();
+  const { suggestions } = searchDocumentsInDb('');
+  res.json({ history, suggestions });
+});
+
+app.post('/api/search/history', (req: Request, res: Response) => {
+  const { query } = req.body as { query?: string };
+  if (!query || typeof query !== 'string' || !query.trim()) {
+    res.status(400).json({ error: 'Search query is required' });
+    return;
+  }
+  const history = addSearchHistory(query);
+  res.status(201).json({ history });
+});
+
+app.delete('/api/search/history', (req: Request, res: Response) => {
+  const query = typeof req.query.q === 'string' ? req.query.q : undefined;
+  const history = removeSearchHistory(query);
+  res.json({ history });
 });
 
 app.get('/api/files', (req: Request, res: Response) => {

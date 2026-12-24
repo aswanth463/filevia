@@ -226,6 +226,12 @@ export default function HomeDashboardScreen() {
                 <Ionicons name="close-circle" size={18} color={GovColors.textMuted} />
               </Pressable>
             )}
+            <Pressable
+              onPress={() => router.push('/search')}
+              style={styles.advancedSearchBtn}
+              accessibilityLabel="Open search with history and suggestions">
+              <Ionicons name="options-outline" size={17} color={GovColors.navy900} />
+            </Pressable>
           </View>
         </View>
 
@@ -526,6 +532,14 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: GovColors.textPrimary,
+  },
+  advancedSearchBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    backgroundColor: GovColors.navy100,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quickRow: {
     flexDirection: 'column',

@@ -10,11 +10,16 @@ exports.writeItems = writeItems;
 exports.createFolder = createFolder;
 exports.addUploadedFile = addUploadedFile;
 exports.computeStats = computeStats;
+exports.readSearchHistory = readSearchHistory;
+exports.addSearchHistory = addSearchHistory;
+exports.removeSearchHistory = removeSearchHistory;
+exports.searchDocumentsInDb = searchDocumentsInDb;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const crypto_1 = __importDefault(require("crypto"));
 const DATA_DIR = path_1.default.resolve(__dirname, '..', 'data');
 const DATA_FILE = path_1.default.join(DATA_DIR, 'files.json');
+const HISTORY_FILE = path_1.default.join(DATA_DIR, 'search-history.json');
 exports.UPLOADS_DIR = path_1.default.resolve(__dirname, '..', 'uploads');
 function ensureDirs() {
     if (!fs_1.default.existsSync(DATA_DIR)) {
@@ -197,4 +202,54 @@ function computeStats(maxStorageBytes) {
         folderCount,
         byCategory,
     };
+}
+function readSearchHistory() {
+    ensureDirs();
+    if (!fs_1.default.existsSync(HISTORY_FILE)) {
+        const initial = ['Welcome', 'Roadmap', 'Brand-Banner'];
+        fs_1.default.writeFileSync(HISTORY_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+        return initial;
+    }
+    const raw = fs_1.default.readFileSync(HISTORY_FILE, 'utf-8');
+    return JSON.parse(raw);
+}
+function addSearchHistory(query) {
+    const trimmed = query.trim();
+    if (!trimmed)
+        return readSearchHistory();
+    const current = readSearchHistory().filter((item) => item.toLowerCase() !== trimmed.toLowerCase());
+    const updated = [trimmed, ...current].slice(0, 10);
+    fs_1.default.writeFileSync(HISTORY_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+    return updated;
+}
+function removeSearchHistory(query) {
+    ensureDirs();
+    if (!query) {
+        fs_1.default.writeFileSync(HISTORY_FILE, JSON.stringify([], null, 2), 'utf-8');
+        return [];
+    }
+    const updated = readSearchHistory().filter((item) => item.toLowerCase() !== query.trim().toLowerCase());
+    fs_1.default.writeFileSync(HISTORY_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+    return updated;
+}
+function searchDocumentsInDb(query) {
+    const allItems = readItems();
+    const q = query.trim().toLowerCase();
+    if (!q) {
+        const suggestions = Array.from(new Set(allItems.map((item) => item.name))).slice(0, 6);
+        return { items: allItems, suggestions };
+    }
+    const matches = allItems
+        .filter((item) => item.name.toLowerCase().includes(q))
+        .sort((a, b) => {
+        const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+        const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+        if (aStarts !== bStarts)
+            return aStarts - bStarts;
+        return b.updatedAt.localeCompare(a.updatedAt);
+    });
+    const suggestions = Array.from(new Set(allItems
+        .filter((item) => item.name.toLowerCase().includes(q))
+        .map((item) => item.name))).slice(0, 6);
+    return { items: matches, suggestions };
 }
