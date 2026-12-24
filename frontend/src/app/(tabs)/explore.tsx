@@ -2,9 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { OfficialDocCard } from '@/components/OfficialDocCard';
 import { ServiceCard } from '@/components/ServiceCard';
 import { GovColors, GovRadius } from '@/constants/govTheme';
 import { GOV_SERVICES, GovService } from '@/data/govServices';
+import { OFFICIAL_DOCUMENTS, OfficialDocumentGuide } from '@/data/officialDocuments';
 import { useResponsive } from '@/hooks/useResponsive';
 
 const DEPARTMENTS = [
@@ -35,6 +37,17 @@ export default function ExploreScreen() {
     });
   }, [search, selectedDept]);
 
+  const filteredOfficialDocs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return OFFICIAL_DOCUMENTS;
+    return OFFICIAL_DOCUMENTS.filter(
+      (doc) =>
+        doc.name.toLowerCase().includes(q) ||
+        doc.category.toLowerCase().includes(q) ||
+        doc.authority.toLowerCase().includes(q)
+    );
+  }, [search]);
+
   const cardWidthStyle = useMemo(() => {
     if (columns === 3) return { width: '32%' as const };
     if (columns === 2) return { width: '48.5%' as const };
@@ -43,6 +56,10 @@ export default function ExploreScreen() {
 
   const handleOpenService = (service: GovService) => {
     router.push(`/service/${service.id}`);
+  };
+
+  const handleOpenDoc = (doc: OfficialDocumentGuide) => {
+    router.push(`/document/${doc.slug}`);
   };
 
   return (
@@ -94,6 +111,25 @@ export default function ExploreScreen() {
             );
           })}
         </ScrollView>
+
+        {/* Official Documents Section */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Official Documents ({filteredOfficialDocs.length})</Text>
+          <Pressable onPress={() => router.push('/(tabs)/starred')}>
+            <Text style={styles.linkText}>Open Vault</Text>
+          </Pressable>
+        </View>
+
+        <View style={[styles.grid, { marginBottom: 22 }]}>
+          {filteredOfficialDocs.map((doc) => (
+            <OfficialDocCard
+              key={doc.slug}
+              doc={doc}
+              onPress={handleOpenDoc}
+              widthStyle={cardWidthStyle}
+            />
+          ))}
+        </View>
 
         {/* Results */}
         <View style={styles.sectionHeader}>

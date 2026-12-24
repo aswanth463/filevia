@@ -15,9 +15,11 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { deleteFile, fetchFiles, updateFile, uploadFile } from '@/api/client';
 import { FileRow } from '@/components/FileRow';
+import { OfficialDocCard } from '@/components/OfficialDocCard';
 import { ServiceCard } from '@/components/ServiceCard';
 import { GovColors, GovRadius } from '@/constants/govTheme';
 import { GOV_SERVICES, GovService } from '@/data/govServices';
+import { OFFICIAL_DOCUMENTS, OfficialDocumentGuide } from '@/data/officialDocuments';
 import { useResponsive } from '@/hooks/useResponsive';
 import { FileItem } from '@/types/file';
 import { markDocumentViewed, sortByRecentlyViewed } from '@/utils/recentStore';
@@ -91,6 +93,18 @@ export default function HomeDashboardScreen() {
     return showAllServices || q.length > 0 ? list : list.slice(0, 3);
   }, [search, serviceCategory, showAllServices]);
 
+  const filteredOfficialDocs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return OFFICIAL_DOCUMENTS;
+    return OFFICIAL_DOCUMENTS.filter(
+      (doc) =>
+        doc.name.toLowerCase().includes(q) ||
+        doc.category.toLowerCase().includes(q) ||
+        doc.authority.toLowerCase().includes(q) ||
+        doc.description.toLowerCase().includes(q)
+    );
+  }, [search]);
+
   const cardWidthStyle = useMemo(() => {
     if (columns === 3) return { width: '32%' as const };
     if (columns === 2) return { width: '48.5%' as const };
@@ -125,6 +139,10 @@ export default function HomeDashboardScreen() {
 
   const handleOpenService = (service: GovService) => {
     router.push(`/service/${service.id}`);
+  };
+
+  const handleOpenOfficialDoc = (doc: OfficialDocumentGuide) => {
+    router.push(`/document/${doc.slug}`);
   };
 
   const handleOpenDocument = (item: FileItem) => {
@@ -253,6 +271,25 @@ export default function HomeDashboardScreen() {
               <Text style={styles.quickSub}>3 active requests</Text>
             </View>
           </Pressable>
+        </View>
+
+        {/* Official Document Guides Section (Aadhaar, PAN, Voter ID, Passport, DL) */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Official Government Documents</Text>
+          <Pressable onPress={() => router.push('/(tabs)/explore')}>
+            <Text style={styles.linkText}>Explore All</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.grid}>
+          {filteredOfficialDocs.map((doc) => (
+            <OfficialDocCard
+              key={doc.slug}
+              doc={doc}
+              onPress={handleOpenOfficialDoc}
+              widthStyle={cardWidthStyle}
+            />
+          ))}
         </View>
 
         {/* Document Categories Section */}
