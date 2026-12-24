@@ -6,11 +6,14 @@ import path from 'path';
 import fs from 'fs';
 import {
   UPLOADS_DIR,
+  addComparison,
   addNamedDocument,
   addSearchHistory,
   addUploadedFile,
   computeStats,
   createFolder,
+  deleteComparisonById,
+  readComparisons,
   readItems,
   readSearchHistory,
   removeSearchHistory,
@@ -81,6 +84,30 @@ app.delete('/api/search/history', (req: Request, res: Response) => {
   const query = typeof req.query.q === 'string' ? req.query.q : undefined;
   const history = removeSearchHistory(query);
   res.json({ history });
+});
+
+app.get('/api/comparisons', (_req: Request, res: Response) => {
+  res.json({ items: readComparisons() });
+});
+
+app.post('/api/comparisons', (req: Request, res: Response) => {
+  const { docASlug, docAName, docBSlug, docBName } = req.body as {
+    docASlug?: string;
+    docAName?: string;
+    docBSlug?: string;
+    docBName?: string;
+  };
+  if (!docASlug || !docAName || !docBSlug || !docBName) {
+    res.status(400).json({ error: 'Both documents are required for comparison' });
+    return;
+  }
+  const item = addComparison({ docASlug, docAName, docBSlug, docBName });
+  res.status(201).json({ item });
+});
+
+app.delete('/api/comparisons/:id', (req: Request, res: Response) => {
+  const items = deleteComparisonById(String(req.params.id));
+  res.json({ items });
 });
 
 app.get('/api/files', (req: Request, res: Response) => {

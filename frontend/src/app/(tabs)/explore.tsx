@@ -115,8 +115,8 @@ export default function ExploreScreen() {
         {/* Official Documents Section */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Official Documents ({filteredOfficialDocs.length})</Text>
-          <Pressable onPress={() => router.push('/(tabs)/starred')}>
-            <Text style={styles.linkText}>Open Vault</Text>
+          <Pressable onPress={() => router.push('/compare')}>
+            <Text style={styles.linkText}>Compare Docs</Text>
           </Pressable>
         </View>
 

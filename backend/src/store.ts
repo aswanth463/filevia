@@ -6,6 +6,7 @@ import { FileCategory, FileItem, StorageStats } from './types';
 const DATA_DIR = path.resolve(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'files.json');
 const HISTORY_FILE = path.join(DATA_DIR, 'search-history.json');
+const COMPARISONS_FILE = path.join(DATA_DIR, 'comparisons.json');
 export const UPLOADS_DIR = path.resolve(__dirname, '..', 'uploads');
 
 function ensureDirs(): void {
@@ -304,4 +305,49 @@ export function searchDocumentsInDb(query: string): {
   ).slice(0, 6);
 
   return { items: matches, suggestions };
+}
+
+export interface SavedComparison {
+  id: string;
+  docASlug: string;
+  docAName: string;
+  docBSlug: string;
+  docBName: string;
+  createdAt: string;
+}
+
+export function readComparisons(): SavedComparison[] {
+  ensureDirs();
+  if (!fs.existsSync(COMPARISONS_FILE)) {
+    fs.writeFileSync(COMPARISONS_FILE, JSON.stringify([], null, 2), 'utf-8');
+    return [];
+  }
+  const raw = fs.readFileSync(COMPARISONS_FILE, 'utf-8');
+  return JSON.parse(raw) as SavedComparison[];
+}
+
+export function addComparison(params: {
+  docASlug: string;
+  docAName: string;
+  docBSlug: string;
+  docBName: string;
+}): SavedComparison {
+  const current = readComparisons();
+  const entry: SavedComparison = {
+    id: crypto.randomUUID(),
+    docASlug: params.docASlug,
+    docAName: params.docAName,
+    docBSlug: params.docBSlug,
+    docBName: params.docBName,
+    createdAt: new Date().toISOString(),
+  };
+  const updated = [entry, ...current].slice(0, 20);
+  fs.writeFileSync(COMPARISONS_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+  return entry;
+}
+
+export function deleteComparisonById(id: string): SavedComparison[] {
+  const updated = readComparisons().filter((item) => item.id !== id);
+  fs.writeFileSync(COMPARISONS_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+  return updated;
 }

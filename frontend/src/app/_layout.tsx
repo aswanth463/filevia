@@ -30,6 +30,7 @@ export default function RootLayout() {
         <Stack.Screen name="document/[slug]" options={{ title: 'Document Guide' }} />
         <Stack.Screen name="search" options={{ title: 'Search Documents' }} />
         <Stack.Screen name="naming-helper" options={{ title: 'Document Naming Helper' }} />
+        <Stack.Screen name="compare" options={{ title: 'Compare Documents' }} />
         <Stack.Screen name="file/[id]" options={{ title: 'Document Details' }} />
       </Stack>
     </>

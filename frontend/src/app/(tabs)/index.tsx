@@ -279,6 +279,18 @@ export default function HomeDashboardScreen() {
           </Pressable>
 
           <Pressable
+            onPress={() => router.push('/compare')}
+            style={({ pressed }) => [styles.quickCard, pressed && styles.quickCardPressed]}>
+            <View style={styles.quickIcon}>
+              <Ionicons name="git-compare-outline" size={20} color={GovColors.white} />
+            </View>
+            <View style={styles.quickTextWrap}>
+              <Text style={styles.quickTitle}>Compare Docs</Text>
+              <Text style={styles.quickSub}>Side-by-side table</Text>
+            </View>
+          </Pressable>
+
+          <Pressable
             onPress={() => router.push('/(tabs)/activity')}
             style={({ pressed }) => [styles.quickCard, pressed && styles.quickCardPressed]}>
             <View style={styles.quickIcon}>

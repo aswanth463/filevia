@@ -15,12 +15,16 @@ exports.readSearchHistory = readSearchHistory;
 exports.addSearchHistory = addSearchHistory;
 exports.removeSearchHistory = removeSearchHistory;
 exports.searchDocumentsInDb = searchDocumentsInDb;
+exports.readComparisons = readComparisons;
+exports.addComparison = addComparison;
+exports.deleteComparisonById = deleteComparisonById;
 const fs_1 = __importDefault(require("fs"));
 const path_1 = __importDefault(require("path"));
 const crypto_1 = __importDefault(require("crypto"));
 const DATA_DIR = path_1.default.resolve(__dirname, '..', 'data');
 const DATA_FILE = path_1.default.join(DATA_DIR, 'files.json');
 const HISTORY_FILE = path_1.default.join(DATA_DIR, 'search-history.json');
+const COMPARISONS_FILE = path_1.default.join(DATA_DIR, 'comparisons.json');
 exports.UPLOADS_DIR = path_1.default.resolve(__dirname, '..', 'uploads');
 function ensureDirs() {
     if (!fs_1.default.existsSync(DATA_DIR)) {
@@ -277,4 +281,32 @@ function searchDocumentsInDb(query) {
         .filter((item) => item.name.toLowerCase().includes(q))
         .map((item) => item.name))).slice(0, 6);
     return { items: matches, suggestions };
+}
+function readComparisons() {
+    ensureDirs();
+    if (!fs_1.default.existsSync(COMPARISONS_FILE)) {
+        fs_1.default.writeFileSync(COMPARISONS_FILE, JSON.stringify([], null, 2), 'utf-8');
+        return [];
+    }
+    const raw = fs_1.default.readFileSync(COMPARISONS_FILE, 'utf-8');
+    return JSON.parse(raw);
+}
+function addComparison(params) {
+    const current = readComparisons();
+    const entry = {
+        id: crypto_1.default.randomUUID(),
+        docASlug: params.docASlug,
+        docAName: params.docAName,
+        docBSlug: params.docBSlug,
+        docBName: params.docBName,
+        createdAt: new Date().toISOString(),
+    };
+    const updated = [entry, ...current].slice(0, 20);
+    fs_1.default.writeFileSync(COMPARISONS_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+    return entry;
+}
+function deleteComparisonById(id) {
+    const updated = readComparisons().filter((item) => item.id !== id);
+    fs_1.default.writeFileSync(COMPARISONS_FILE, JSON.stringify(updated, null, 2), 'utf-8');
+    return updated;
 }

@@ -162,3 +162,38 @@ export async function saveNamedDocument(name: string, parentId?: string | null):
   });
   return data.item;
 }
+
+export interface SavedComparison {
+  id: string;
+  docASlug: string;
+  docAName: string;
+  docBSlug: string;
+  docBName: string;
+  createdAt: string;
+}
+
+export async function fetchComparisons(): Promise<SavedComparison[]> {
+  const data = await request<{ items: SavedComparison[] }>('/api/comparisons');
+  return data.items;
+}
+
+export async function saveComparison(payload: {
+  docASlug: string;
+  docAName: string;
+  docBSlug: string;
+  docBName: string;
+}): Promise<SavedComparison> {
+  const data = await request<{ item: SavedComparison }>('/api/comparisons', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return data.item;
+}
+
+export async function deleteComparison(id: string): Promise<SavedComparison[]> {
+  const data = await request<{ items: SavedComparison[] }>(`/api/comparisons/${id}`, {
+    method: 'DELETE',
+  });
+  return data.items;
+}

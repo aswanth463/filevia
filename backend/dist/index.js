@@ -65,6 +65,22 @@ app.delete('/api/search/history', (req, res) => {
     const history = (0, store_1.removeSearchHistory)(query);
     res.json({ history });
 });
+app.get('/api/comparisons', (_req, res) => {
+    res.json({ items: (0, store_1.readComparisons)() });
+});
+app.post('/api/comparisons', (req, res) => {
+    const { docASlug, docAName, docBSlug, docBName } = req.body;
+    if (!docASlug || !docAName || !docBSlug || !docBName) {
+        res.status(400).json({ error: 'Both documents are required for comparison' });
+        return;
+    }
+    const item = (0, store_1.addComparison)({ docASlug, docAName, docBSlug, docBName });
+    res.status(201).json({ item });
+});
+app.delete('/api/comparisons/:id', (req, res) => {
+    const items = (0, store_1.deleteComparisonById)(String(req.params.id));
+    res.json({ items });
+});
 app.get('/api/files', (req, res) => {
     const { folderId, search, starred, category, type } = req.query;
     let items = (0, store_1.readItems)();
