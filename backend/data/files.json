@@ -1,0 +1,62 @@
+[
+  {
+    "id": "folder-docs",
+    "name": "Documents",
+    "type": "folder",
+    "category": "folder",
+    "mimeType": "inode/directory",
+    "size": 0,
+    "parentId": null,
+    "starred": true,
+    "createdAt": "2026-12-24T07:49:36.545Z",
+    "updatedAt": "2026-12-24T07:49:36.545Z"
+  },
+  {
+    "id": "folder-media",
+    "name": "Media Assets",
+    "type": "folder",
+    "category": "folder",
+    "mimeType": "inode/directory",
+    "size": 0,
+    "parentId": null,
+    "starred": false,
+    "createdAt": "2026-12-24T07:49:36.545Z",
+    "updatedAt": "2026-12-24T07:49:36.545Z"
+  },
+  {
+    "id": "file-welcome",
+    "name": "Welcome to Filevia.txt",
+    "type": "file",
+    "category": "document",
+    "mimeType": "text/plain",
+    "size": 1024,
+    "parentId": null,
+    "starred": true,
+    "createdAt": "2026-12-24T07:49:36.545Z",
+    "updatedAt": "2026-12-24T07:49:36.545Z"
+  },
+  {
+    "id": "file-roadmap",
+    "name": "Q4-Product-Roadmap.pdf",
+    "type": "file",
+    "category": "document",
+    "mimeType": "application/pdf",
+    "size": 2457600,
+    "parentId": "folder-docs",
+    "starred": false,
+    "createdAt": "2026-12-24T07:49:36.545Z",
+    "updatedAt": "2026-12-24T07:49:36.545Z"
+  },
+  {
+    "id": "file-hero",
+    "name": "Brand-Banner.png",
+    "type": "file",
+    "category": "image",
+    "mimeType": "image/png",
+    "size": 1843200,
+    "parentId": "folder-media",
+    "starred": true,
+    "createdAt": "2026-12-24T07:49:36.545Z",
+    "updatedAt": "2026-12-24T07:49:36.545Z"
+  }
+]
