@@ -1,0 +1,12 @@
+
+
+[Window: Welcome - filevia - Visual Studio Code - at 2026-12-28T10:56:33] [BACKSPACE]cd_[LCONTROL]v
+git_ci[BACKSPACE]onfig_--global_user.name_[RSHIFT]'[RSHIFT]aswanth463[RSHIFT]'
+[UP][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]email_[RSHIFT]'aswanth.26j24[RSHIFT]2kprcas.ac.in[RSHIFT]'
+git_init
+git_rmote[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]remote_add_orgin_[LCONTROL]v
+git_remote_-v
+git_add_.
+git_commit_-m_[RSHIFT]'[RSHIFT]Initial_[RSHIFT]Commit[RSHIFT]'
+git_branch_-[RSHIFT]M_main
+git_pu
